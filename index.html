@@ -243,7 +243,9 @@ if (!window.THREE || !THREE.GLTFLoader) { $('load').textContent = 'مكتبة ا
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 
 /* ================= renderer & scene ================= */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { $('load').textContent = 'المتصفح ده مش قادر يرسم الـ 3D (WebGL مقفول). افتح اللعبة في Chrome على التليفون، ولو لسه مش شغالة اتأكد إن تسريع الرسومات شغال.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputEncoding = THREE.sRGBEncoding;
