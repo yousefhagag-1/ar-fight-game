@@ -229,7 +229,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 
   <!-- MAIN MENU -->
   <div id="menu" class="scr" hidden>
-    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div><div class="ver">v0.9</div></div>
+    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div><div class="ver">v0.10</div></div>
     <div id="pcard" class="panel">
       <img id="pAva" alt="">
       <div class="nm" id="pName">PLAYER</div>
@@ -1270,12 +1270,13 @@ function arHit(frame) {
   if (scanT > 4 && scanHint < 1) { scanHint = 1; $('btnFront').hidden = false; setHint('لسه بدوّر على السطح: حرّك التليفون ببطء يمين وشمال وهو موجّه على الأرض، في نور كويس، والأرض اللي عليها رسمة أو سجادة أسهل من البلاط السادة. أو دوس "حطهم قدامي".'); }
 }
 // keep the fighters pinned to the spot in the room: an anchor lets ARCore correct the spot as its map of the room improves
+const v3a = new THREE.Vector3();
 let arAnchor = null, wantAnchor = false, lostT = 0, lostHint = false;
 function dropAnchor() { if (arAnchor) { try { arAnchor.delete(); } catch (e) {} } arAnchor = null; }
 function arAnchorStep(frame) {
   const ref = renderer.xr.getReferenceSpace(); if (!ref) return;
   if (wantAnchor) { wantAnchor = false; if (frame.createAnchor && window.XRRigidTransform) { try { frame.createAnchor(new XRRigidTransform({ x: worldBase.x, y: worldBase.y, z: worldBase.z }), ref).then(a => { dropAnchor(); arAnchor = a; }).catch(() => {}); } catch (e) {} } }
-  if (arAnchor && frame.trackedAnchors && frame.trackedAnchors.has(arAnchor)) { const p = frame.getPose(arAnchor.anchorSpace, ref); if (p) { const q = p.transform.position; worldBase.set(q.x, q.y, q.z); } }
+  if (arAnchor && frame.trackedAnchors && frame.trackedAnchors.has(arAnchor)) { const p = frame.getPose(arAnchor.anchorSpace, ref); if (p) { const q = p.transform.position; v3a.set(q.x, q.y, q.z); if (v3a.distanceTo(worldBase) < 0.3) worldBase.lerp(v3a, 0.2); } } // an anchor that disagrees by more than 30 cm is a bad reading: ignore it
   const vp = frame.getViewerPose(ref);
   if (vp && vp.emulatedPosition && game.state !== 'placing') { lostT += 1 / 60; if (lostT > 0.6 && !lostHint) { lostHint = true; setHint('التليفون فقد مكانه في الأوضة، عشان كده المقاتلين بيتحركوا معاك. وقّف ثانية ووجّه الكاميرا على الأرض في نور كويس لحد ما يرجع.'); } }
   else { if (lostHint && lostT > 0) setHint('رجع يتتبع الأوضة تمام.', 2); lostT = 0; lostHint = false; }
@@ -1609,7 +1610,7 @@ async function startAR(req) {
     begin('ar');
   } catch (e) { if (xrPending) { try { xrPending.end(); } catch (_) {} } xrPending = null; xrSession = null; renderer.xr.enabled = false; arWhy = (e && e.name) || 'Error'; arMsg = (e && e.message) || ''; goLandscape(); startCam(); }
 }
-const VERSION = '0.9';
+const VERSION = '0.10';
 // GitHub Pages lets phones keep an old copy for a few minutes: ask for the latest version number and reload once if this copy is older
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === VERSION) return;

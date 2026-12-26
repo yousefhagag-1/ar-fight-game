@@ -16,7 +16,7 @@ button{font:inherit;color:#fff;background:#0d1a2b;border:1px solid #2a4a70;borde
 #go{background:#1f9dff;border-color:#41e2ff;font-weight:700;font-size:18px;padding:14px 30px}
 #hint{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;text-align:center}
 #hint span{display:inline-block;background:#000b;padding:8px 14px;border-radius:12px;font-size:15px;line-height:1.5}
-#dbg{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);background:#000c;border-radius:10px;padding:8px 10px;font:14px/1.5 ui-monospace,monospace;direction:ltr;text-align:left;white-space:pre}
+#dbg{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 70px);background:#000c;border-radius:10px;padding:6px 9px;font:12px/1.45 ui-monospace,monospace;direction:ltr;text-align:left;white-space:pre}
 #bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #bar button.on{background:#1f9dff;border-color:#41e2ff}
 .hide{display:none!important}
@@ -79,7 +79,7 @@ const ret = new THREE.Group(); ret.matrixAutoUpdate = false; ret.visible = false
   const r2 = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), new THREE.MeshBasicMaterial({ color: 0xffffff })); r2.rotation.x = -Math.PI / 2; ret.add(r2); }
 
 function hint(t) { $('hintT').textContent = t; $('hint').classList.toggle('hide', !t); }
-let session = null, ref = null, hitSrc = null, lastHit = null, wantPlace = false, anchor = null, placing = true;
+let session = null, ref = null, hitSrc = null, hitPts = null, hitDist = 0, lastHitPose = null, lastHit = null, wantPlace = false, anchor = null, placing = true;
 let anchorTracked = false, lost = false, placedWith = '-', hitsSeen = 0, jumps = 0, firstPos = null, maxDrift = 0, frames = 0, poses = 0, noPoseHint = false, lostFrames = 0, step = 'not started', err = '', hitType = '-', startPos = null, walked = 0, wantFront = false;
 const vC = new THREE.Vector3(), vA = new THREE.Vector3();
 
@@ -92,7 +92,8 @@ $('go').addEventListener('click', async () => {
   step = 'session ok';
   session = s; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); ref = renderer.xr.getReferenceSpace();
   const vs = await s.requestReferenceSpace('viewer');
-  try { hitSrc = await s.requestHitTestSource({ space: vs, entityTypes: ['plane', 'point'] }); hitType = 'plane+point'; }
+  try { hitPts = await s.requestHitTestSource({ space: vs, entityTypes: ['point'] }); } catch (e) { hitPts = null; }
+  try { hitSrc = await s.requestHitTestSource({ space: vs, entityTypes: ['plane'] }); hitType = hitPts ? 'plane, then point' : 'plane'; }
   catch (e) { try { hitSrc = await s.requestHitTestSource({ space: vs }); hitType = 'default'; } catch (e2) { err = 'hit-test: ' + e2.name; hitType = 'none'; } }
   s.addEventListener('select', () => { if (placing && lastHit) wantPlace = true; });
   s.addEventListener('end', () => { session = null; hitSrc = null; anchor = null; $('start').classList.remove('hide'); ['hint', 'dbg', 'bar'].forEach(i => $(i).classList.add('hide')); });
@@ -102,7 +103,7 @@ $('go').addEventListener('click', async () => {
 $('ov').addEventListener('beforexrselect', e => { if (e.target.closest('button')) e.preventDefault(); });
 function startPlacing() { placing = true; spot.visible = false; if (anchor) { try { anchor.delete(); } catch (e) {} } anchor = null; anchorTracked = false; firstPos = null; maxDrift = 0; jumps = 0; hint('وجّه التليفون على الأرض وحرّكه ببطء يمين وشمال لحد ما تظهر الدايرة، وبعدين المس الشاشة.'); }
 $('again').addEventListener('click', startPlacing);
-$('front').addEventListener('click', () => { if (placing) wantFront = true; });
+$('front').addEventListener('click', () => { if (anchor) { try { anchor.delete(); } catch (e) {} anchor = null; } placing = true; wantFront = true; });
 $('quit').addEventListener('click', () => session && session.end());
 document.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { wantH = +b.dataset.h; document.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === b)); sizeFig(); }));
 
@@ -122,12 +123,15 @@ renderer.setAnimationLoop((t, frame) => {
       hint('امشي حواليه خطوتين وبص على الرقم اللي قدام phone moved. هل المقاتل فضل مكانه؟');
     }
     if (placing && hitSrc) {
-      const res = frame.getHitTestResults(hitSrc); lastHit = res[0] || null;
-      if (lastHit) { const p = lastHit.getPose(ref); ret.matrix.fromArray(p.transform.matrix); ret.visible = true; hitsSeen++; hint('لقيت الأرض. المس الشاشة عشان تحط المقاتل.'); }
+      // only trust hits close to the phone: a far hit means a bad reading
+      const pick = src => { if (!src) return null; for (const h of frame.getHitTestResults(src)) { const p = h.getPose(ref); if (!p) continue; const t = p.transform.position; const d = Math.hypot(t.x - vC.x, t.y - vC.y, t.z - vC.z); if (d < 4) { hitDist = d; return { h, p }; } else hitDist = d; } return null; };
+      const got = pick(hitSrc) || pick(hitPts);
+      lastHit = got ? got.h : null; lastHitPose = got ? got.p : null;
+      if (got) { ret.matrix.fromArray(got.p.transform.matrix); ret.visible = true; hitsSeen++; hint('لقيت السطح. المس الشاشة عشان تحط المقاتل.'); }
       else ret.visible = false;
       if (wantPlace && lastHit) {
         wantPlace = false; placing = false; ret.visible = false;
-        const p = lastHit.getPose(ref).transform.position; spot.position.set(p.x, p.y, p.z);
+        const p = lastHitPose.transform.position; spot.position.set(p.x, p.y, p.z);
         spot.rotation.set(0, Math.atan2(vC.x - p.x, vC.z - p.z), 0); spot.visible = true; sizeFig(); firstPos = spot.position.clone();
         placedWith = 'hit';
         if (lastHit.createAnchor) lastHit.createAnchor().then(a => { anchor = a; placedWith = 'hit+anchor'; }).catch(() => { placedWith = 'hit (no anchor)'; });
@@ -138,14 +142,14 @@ renderer.setAnimationLoop((t, frame) => {
     anchorTracked = false;
     if (anchor && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
       const ap = frame.getPose(anchor.anchorSpace, ref);
-      if (ap) { anchorTracked = true; const q = ap.transform.position; vA.set(q.x, q.y, q.z); const d = vA.distanceTo(spot.position); if (d > 0.15) jumps++; spot.position.lerp(vA, d > 0.5 ? 0.02 : 0.25); sizeFig(); }
+      if (ap) { anchorTracked = true; const q = ap.transform.position; vA.set(q.x, q.y, q.z); const d = vA.distanceTo(spot.position); if (d > 0.3) jumps++; else { spot.position.lerp(vA, 0.2); sizeFig(); } }
     }
     if (firstPos) maxDrift = Math.max(maxDrift, spot.position.distanceTo(firstPos));
   }
   if ((dbgT -= dt) <= 0 && !$('dbg').classList.contains('hide')) {
     dbgT = 0.25;
-    $('dbg').textContent = 'test 1c · ' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
-      '\ndistance to fighter: ' + (spot.visible ? vC.distanceTo(spot.position).toFixed(2) + ' m' : '-') + '\nmoved since placed: ' + (firstPos ? (maxDrift * 100).toFixed(0) + ' cm' : '-') + '\nhits: ' + hitsSeen;
+    $('dbg').textContent = 'test 1d · ' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
+      '\ndistance to fighter: ' + (spot.visible ? vC.distanceTo(spot.position).toFixed(2) + ' m' : '-') + '\nmoved since placed: ' + (firstPos ? (maxDrift * 100).toFixed(0) + ' cm' : '-') + '\nhits: ' + hitsSeen + '  last hit: ' + hitDist.toFixed(2) + ' m  bad anchor: ' + jumps;
   }
   renderer.render(scene, camera);
 });
