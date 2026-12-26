@@ -26,7 +26,7 @@ button{font:inherit;color:#fff;background:#0d1a2b;border:1px solid #2a4a70;borde
 <canvas id="c"></canvas>
 <div id="ov">
   <div id="start">
-    <h1>تجربة AR رقم ١: مقاتل واحد ثابت</h1>
+    <h1>تجربة AR رقم ١ (نسخة 1h)</h1>
     <p>الهدف: نتأكد إن المقاتل بيفضل ثابت في مكانه وانت ماشي حواليه. مفيش قتال في التجربة دي.</p>
     <button id="go">ابدأ</button>
     <p id="msg"></p>
@@ -44,6 +44,8 @@ button{font:inherit;color:#fff;background:#0d1a2b;border:1px solid #2a4a70;borde
 <script>
 {
 const $ = id => document.getElementById(id);
+const TEST_V = '1h'; // reload once if the phone kept an older copy of this page
+fetch('ar-test-version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j || j.v === TEST_V) return; const k = 'rft_' + j.v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); location.replace(location.pathname + '?v=' + j.v); }).catch(() => {});
 const canvas = $('c');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { $('msg').textContent = 'المتصفح ده مش قادر يرسم 3D.'; }
