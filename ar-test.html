@@ -92,9 +92,10 @@ $('go').addEventListener('click', async () => {
   step = 'session ok';
   session = s; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); ref = renderer.xr.getReferenceSpace();
   const vs = await s.requestReferenceSpace('viewer');
-  try { hitPts = await s.requestHitTestSource({ space: vs, entityTypes: ['point'] }); } catch (e) { hitPts = null; }
-  try { hitSrc = await s.requestHitTestSource({ space: vs, entityTypes: ['plane'] }); hitType = hitPts ? 'plane, then point' : 'plane'; }
-  catch (e) { try { hitSrc = await s.requestHitTestSource({ space: vs }); hitType = 'default'; } catch (e2) { err = 'hit-test: ' + e2.name; hitType = 'none'; } }
+  // test 1b found surfaces with planes and points asked for together, so go back to that
+  try { hitSrc = await s.requestHitTestSource({ space: vs, entityTypes: ['plane', 'point'] }); hitType = 'plane+point'; }
+  catch (e) { err = 'hit-test plane+point: ' + e.name; }
+  if (!hitSrc) try { hitSrc = await s.requestHitTestSource({ space: vs }); hitType = 'default'; } catch (e) { err += ' default: ' + e.name; hitType = 'none'; }
   s.addEventListener('select', () => { if (placing && lastHitPose) wantPlace = true; });
   s.addEventListener('end', () => { session = null; hitSrc = null; anchor = null; $('start').classList.remove('hide'); ['hint', 'dbg', 'bar'].forEach(i => $(i).classList.add('hide')); });
   $('start').classList.add('hide'); $('dbg').classList.remove('hide'); $('bar').classList.remove('hide');
@@ -147,7 +148,7 @@ renderer.setAnimationLoop((t, frame) => {
   }
   if ((dbgT -= dt) <= 0 && !$('dbg').classList.contains('hide')) {
     dbgT = 0.25;
-    $('dbg').textContent = 'test 1e · ' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
+    $('dbg').textContent = 'test 1f · ' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
       '\ndistance to fighter: ' + (spot.visible ? vC.distanceTo(spot.position).toFixed(2) + ' m' : '-') + '\nmoved since placed: ' + (firstPos ? (maxDrift * 100).toFixed(0) + ' cm' : '-') + '\nhits: ' + hitsSeen + '  last hit: ' + hitDist.toFixed(2) + ' m  bad anchor: ' + jumps;
   }
   renderer.render(scene, camera);
