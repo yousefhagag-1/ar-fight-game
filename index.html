@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 .logo span{display:inline-block;animation:logoIn .7s cubic-bezier(.2,1.5,.4,1) both}
 .logo span+span{animation-delay:.12s}
 @keyframes logoIn{from{transform:translateX(-40px) skewX(-20deg);opacity:0}}
+.ver{font:700 10px Orbitron,sans-serif;color:var(--mut);margin-top:4px;direction:ltr;letter-spacing:.1em}
 .tagline{font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:.32em;color:var(--cyan);direction:ltr;margin-top:6px;opacity:.9}
 .bar1{height:3px;width:220px;margin-top:8px;background:linear-gradient(90deg,var(--blue),transparent);animation:sweep .9s .3s both;transform-origin:left}
 @keyframes sweep{from{transform:scaleX(0)}}
@@ -227,7 +228,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 
   <!-- MAIN MENU -->
   <div id="menu" class="scr" hidden>
-    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div></div>
+    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div><div class="ver">v0.6</div></div>
     <div id="pcard" class="panel">
       <img id="pAva" alt="">
       <div class="nm" id="pName">PLAYER</div>
@@ -1567,17 +1568,17 @@ async function startCam() {
   addEventListener('deviceorientation', onOri);
   begin('cam');
 }
-let arWhy = '';
+let arWhy = '', arMsg = '', xrPending = null;
 async function startAR(req) {
   msg.textContent = '';
   try {
-    const s = await req; arWhy = '';
+    const s = await req; arWhy = ''; xrPending = s;
     xrSession = s; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s);
     hitSource = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
     s.addEventListener('select', () => { if (game.state === 'placing') place(); });
     s.addEventListener('end', () => { hitSource = null; renderer.xr.enabled = false; renderer.setSize(innerWidth, innerHeight, false); if (xrSession === s) { xrSession = null; toMenu(); } });
     begin('ar');
-  } catch (e) { xrSession = null; renderer.xr.enabled = false; arWhy = (e && e.name) || 'Error'; goLandscape(); startCam(); }
+  } catch (e) { if (xrPending) { try { xrPending.end(); } catch (_) {} } xrPending = null; xrSession = null; renderer.xr.enabled = false; arWhy = (e && e.name) || 'Error'; arMsg = (e && e.message) || ''; goLandscape(); startCam(); }
 }
 let arOK = false;
 (async () => { try { arOK = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { arOK = false; } })();
@@ -1590,6 +1591,7 @@ $('arTag').addEventListener('click', () => {
     : arWhy === 'NotSupportedError' ? ['Chrome شايف إن التليفون مش جاهز للواقع المعزز.', 'نزّل أو حدّث تطبيق "خدمات Google Play للواقع المعزز" (Google Play Services for AR) من Play Store، وحدّث Chrome، وبعدين اقفل Chrome خالص وافتحه تاني.', 'لو التطبيق مش ظاهر في Play Store، يبقى التليفون مش في قايمة جوجل للأجهزة اللي بتدعم الواقع المعزز.']
     : arWhy === 'NotAllowedError' || arWhy === 'SecurityError' ? ['Chrome رفض يفتح الواقع المعزز.', 'اتأكد إن الكاميرا مسموحة للموقع: القفل جنب العنوان ← الأذونات ← الكاميرا ← سماح، وجرّب تاني.']
     : ['الواقع المعزز ما اشتغلش (' + (arWhy || 'سبب مش معروف') + ').', 'حدّث Chrome و"خدمات Google Play للواقع المعزز" وجرّب تاني.'];
+  if (arMsg) why.push('تفاصيل: ' + arWhy + ' ' + arMsg.slice(0, 120));
   sheet('ليه كاميرا بس؟', why.concat(['لحد ما ده يتحل، وضع "لف حواليهم" بيقرّبلك الإحساس.']));
 });
 $('btnPlace').addEventListener('click', () => { if (mode === 'cam' || mode === 'ar') toPlacing(); });
