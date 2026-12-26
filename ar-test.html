@@ -72,9 +72,10 @@ function sizeFig() { const s = wantH / baseH; fig.scale.setScalar(s); shadow.sca
   }, e => { model = 'error ' + (e && e.message || ''); $('msg').textContent = 'مقدرتش أحمّل المقاتل.'; });
 }
 
-const cube = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0xff2bd6 })); cube.position.set(-0.25, -0.2, -1); scene.add(cube);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0xff2bd6 })); cube.position.set(-0.25, -0.2, -1); cube.visible = false; scene.add(cube);
 // green cube: same idea, but held by an anchor, so we can compare the two
-const cubeG = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0x22e07a })); cubeG.position.set(0.25, -0.2, -1); scene.add(cubeG);
+const cubeG = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0x22e07a })); cubeG.position.set(0.25, -0.2, -1); cubeG.visible = false; scene.add(cubeG);
+let warm = false, warmMove = 0, warmFrames = 0; const warmPrev = new THREE.Vector3(); let warmHave = false;
 let cubeAnchor = null, cubeAnchorAsked = false, cubeAnchorState = 'none', resets = 0;
 // reticle
 const ret = new THREE.Group(); ret.matrixAutoUpdate = false; ret.visible = false; scene.add(ret);
@@ -100,7 +101,7 @@ $('go').addEventListener('click', async () => {
   try { hitSrc = await s.requestHitTestSource({ space: vs, entityTypes: ['plane', 'point'] }); hitType = 'plane+point'; }
   catch (e) { err = 'hit-test plane+point: ' + e.name; }
   if (!hitSrc) try { hitSrc = await s.requestHitTestSource({ space: vs }); hitType = 'default'; } catch (e) { err += ' default: ' + e.name; hitType = 'none'; }
-  s.addEventListener('select', () => { if (placing && lastHitPose) wantPlace = true; });
+  s.addEventListener('select', () => { if (warm && placing && lastHitPose) wantPlace = true; });
   s.addEventListener('end', () => { session = null; hitSrc = null; anchor = null; $('start').classList.remove('hide'); ['hint', 'dbg', 'bar'].forEach(i => $(i).classList.add('hide')); });
   $('start').classList.add('hide'); $('dbg').classList.remove('hide'); $('bar').classList.remove('hide');
   startPlacing();
@@ -108,7 +109,7 @@ $('go').addEventListener('click', async () => {
 $('ov').addEventListener('beforexrselect', e => { if (e.target.closest('button')) e.preventDefault(); });
 function startPlacing() { placing = true; spot.visible = false; if (anchor) { try { anchor.delete(); } catch (e) {} } anchor = null; anchorTracked = false; firstPos = null; maxDrift = 0; jumps = 0; hint('وجّه التليفون على الأرض وحرّكه ببطء يمين وشمال لحد ما تظهر الدايرة، وبعدين المس الشاشة.'); }
 $('again').addEventListener('click', startPlacing);
-$('front').addEventListener('click', () => { if (anchor) { try { anchor.delete(); } catch (e) {} anchor = null; } placing = true; wantFront = true; });
+$('front').addEventListener('click', () => { if (!warm) return; if (anchor) { try { anchor.delete(); } catch (e) {} anchor = null; } placing = true; wantFront = true; });
 $('quit').addEventListener('click', () => session && session.end());
 document.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { wantH = +b.dataset.h; document.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === b)); sizeFig(); }));
 
@@ -119,7 +120,19 @@ renderer.setAnimationLoop((t, frame) => {
   if (frame && ref) {
     frames++; const vp = frame.getViewerPose(ref); lost = !vp || !!vp.emulatedPosition; if (vp) poses++; if (lost) lostFrames++;
     if (vp) { vC.set(vp.transform.position.x, vp.transform.position.y, vp.transform.position.z); if (!startPos) startPos = vC.clone(); walked = Math.max(walked, vC.distanceTo(startPos)); }
-    if (vp && !cubeAnchorAsked && poses > 30 && frame.createAnchor && window.XRRigidTransform) {
+    if (!warm && vp && !lost) {
+      if (warmHave) warmMove += vC.distanceTo(warmPrev); warmPrev.copy(vC); warmHave = true; warmFrames++;
+      const pct = Math.min(100, Math.round(Math.min(warmMove / 0.8, warmFrames / 150) * 100));
+      hint('خطوة تجهيز: امشي خطوة يمين وخطوة شمال بالراحة، وانت موجّه التليفون على الأرض والحاجات اللي حواليك. ' + pct + '٪');
+      if (pct >= 100) {
+        warm = true;
+        const q = vp.transform.orientation, fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w)); fwd.y = 0; if (fwd.lengthSq() < 0.01) fwd.set(0, 0, -1); fwd.normalize();
+        const side = new THREE.Vector3(-fwd.z, 0, fwd.x), base = vC.clone().addScaledVector(fwd, 1.0); base.y = floorEst != null ? floorEst + 0.1 : vC.y - 0.5;
+        cube.position.copy(base).addScaledVector(side, -0.2); cubeG.position.copy(base).addScaledVector(side, 0.2); cube.visible = cubeG.visible = true;
+        hint('تمام. المكعبين ظهروا قدامك: امشي حواليهم وقولّي أنهي واحد ثابت. وبعدين المس الأرض لما الدايرة تظهر عشان تحط المقاتل.');
+      }
+    }
+    if (warm && vp && !cubeAnchorAsked && frame.createAnchor && window.XRRigidTransform) {
       cubeAnchorAsked = true; cubeAnchorState = 'asked';
       try { frame.createAnchor(new XRRigidTransform({ x: cubeG.position.x, y: cubeG.position.y, z: cubeG.position.z }), ref).then(a => { cubeAnchor = a; cubeAnchorState = 'made'; }).catch(e => { cubeAnchorState = 'failed ' + e.name; }); } catch (e) { cubeAnchorState = 'failed ' + e.name; }
     }
@@ -132,7 +145,7 @@ renderer.setAnimationLoop((t, frame) => {
       if (frame.createAnchor && window.XRRigidTransform) { try { frame.createAnchor(new XRRigidTransform({ x: spot.position.x, y: spot.position.y, z: spot.position.z }), ref).then(a => { anchor = a; placedWith = 'in front+anchor'; }).catch(() => {}); } catch (e) {} }
       hint('امشي حواليه خطوتين وبص على الرقم اللي قدام phone moved. هل المقاتل فضل مكانه؟');
     }
-    if (placing && hitSrc) {
+    if (placing && hitSrc && warm) {
       // only trust hits close to the phone: a far hit means a bad reading
       const pick = src => { if (!src) return null; for (const h of frame.getHitTestResults(src)) { const p = h.getPose(ref); if (!p) continue; const t = p.transform.position; const d = Math.hypot(t.x - vC.x, t.y - vC.y, t.z - vC.z); if (d < 4) { hitDist = d; return { h, p }; } else hitDist = d; } return null; };
       const got = pick(hitSrc) || pick(hitPts);
@@ -157,7 +170,7 @@ renderer.setAnimationLoop((t, frame) => {
   }
   if ((dbgT -= dt) <= 0 && !$('dbg').classList.contains('hide')) {
     dbgT = 0.25;
-    $('dbg').textContent = 'test 1g · resets: ' + resets + ' · green: ' + cubeAnchorState + '\npink at ' + cube.position.toArray().map(x => x.toFixed(2)).join(',') + '  green at ' + cubeG.position.toArray().map(x => x.toFixed(2)).join(',') + '\nphone at ' + vC.toArray().map(x => x.toFixed(2)).join(',') + '\n' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
+    $('dbg').textContent = 'test 1h · warm ' + (warm ? 'yes' : Math.round(warmMove * 100) + 'cm') + ' · resets: ' + resets + ' · green: ' + cubeAnchorState + '\npink at ' + cube.position.toArray().map(x => x.toFixed(2)).join(',') + '  green at ' + cubeG.position.toArray().map(x => x.toFixed(2)).join(',') + '\nphone at ' + vC.toArray().map(x => x.toFixed(2)).join(',') + '\n' + step + ' · model ' + model + (err ? ' · ' + err : '') + '\nframes: ' + frames + '  poses: ' + poses + '  lost: ' + lostFrames + '\nhit-test: ' + hitType + '\nphone moved: ' + (walked * 100).toFixed(0) + ' cm' + '\ntracking: ' + (lost ? 'LOST' : 'ok') + '\nplaced: ' + (spot.visible ? placedWith : 'no') + '\nanchor: ' + (anchor ? (anchorTracked ? 'tracked' : 'not tracked') : 'none') +
       '\ndistance to fighter: ' + (spot.visible ? vC.distanceTo(spot.position).toFixed(2) + ' m' : '-') + '\nmoved since placed: ' + (firstPos ? (maxDrift * 100).toFixed(0) + ' cm' : '-') + '\nhits: ' + hitsSeen + '  last hit: ' + hitDist.toFixed(2) + ' m  bad anchor: ' + jumps;
   }
   renderer.render(scene, camera);
