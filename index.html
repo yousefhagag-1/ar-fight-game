@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 .mb.lock .en::after{content:" 🔒";font-size:11px}
 #mmsg{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 78px);width:min(380px,40vw);font-size:13px;color:#ffe08a;text-align:start;background:#000b;padding:8px 12px;border-radius:10px}
 #mmsg:empty{display:none}
+#arTag{align-self:center;font:800 11px Orbitron,Cairo,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);background:#000a}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(320px,80vw)}
 #load i{display:block;height:4px;background:#ffffff1a;margin-top:8px;border-radius:2px;overflow:hidden}
 #load i b{display:block;height:100%;width:0;background:var(--blue);transition:width .2s;box-shadow:0 0 10px var(--blue)}
@@ -169,8 +170,9 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 #vign{position:absolute;inset:0;box-shadow:inset 0 0 120px 30px var(--red);opacity:0;transition:opacity .2s}
 #stick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:134px;height:134px;border-radius:50%;background:radial-gradient(circle,rgba(31,157,255,.18),#0009 70%);border:2px solid var(--line);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#9cc9ff);box-shadow:0 0 16px var(--blue)}
-#acts{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:290px;height:206px}
-.act{position:absolute;border-radius:50%;font-family:Orbitron,Cairo;font-weight:900;font-size:12px;letter-spacing:.04em;box-shadow:0 4px 0 #0008,0 0 14px rgba(31,157,255,.35);touch-action:none;transition:transform .05s;border:2px solid #ffffff55;line-height:1.1}
+#acts{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:290px;height:240px}
+#bJump{width:62px;height:62px;right:106px;bottom:172px;background:#0d1a2b;color:#cfe8ff}
+.act{position:absolute;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;font-family:Orbitron,Cairo;font-weight:900;font-size:12px;letter-spacing:.04em;box-shadow:0 4px 0 #0008,0 0 14px rgba(31,157,255,.35);touch-action:none;transition:transform .05s;border:2px solid #ffffff55;line-height:1.1}
 .act small{display:block;font-family:Cairo;font-size:10px;font-weight:700;opacity:.85}
 .act.down{transform:translateY(3px) scale(.95)}
 #bPunch{width:92px;height:92px;right:4px;bottom:22px;background:linear-gradient(160deg,#4cc0ff,var(--blue));color:#fff;font-size:14px}
@@ -213,7 +215,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 @keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 #rotate h2{font-family:Orbitron,Cairo;margin:0}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
-@media (max-height:430px){.side{width:min(380px,50vw)}.row{margin:4px 0}#mbtns{gap:5px}.mb{min-height:38px;padding:5px 12px}.mb small{display:none}.mb .en{white-space:nowrap;font-size:13px}#mmsg{top:calc(max(10px,env(safe-area-inset-top)) + 64px);font-size:12px}}
+@media (max-height:430px){.side{width:min(380px,50vw)}.row{margin:4px 0}#mbtns{gap:5px}.mb{min-height:38px;padding:5px 12px}.mb small{display:none}.mb .en{white-space:nowrap;font-size:13px}#mmsg{top:calc(max(10px,env(safe-area-inset-top)) + 64px);font-size:12px}#acts{transform:scale(.86);transform-origin:bottom right}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#banner .disp,#overT,.tag{animation:none!important}}
 </style>
 </head>
@@ -291,22 +293,23 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
       <div id="timer">60</div>
       <div class="pl foe"><img id="pfF" alt=""><div class="nm"><div class="pips" id="pipsF"><i></i><i></i></div><span id="nmF">CPU</span></div><div class="hp" id="hpF"><s></s><b></b></div><div class="mt" id="mtF"><b></b></div></div>
     </div>
-    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكان الحلبة</button></div>
+    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكانهم</button><span id="arTag" hidden></span></div>
     <div id="moves" class="panel" hidden></div>
     <div id="vign"></div>
     <div class="combo" id="comboY"></div>
     <div class="combo" id="comboF"></div>
     <div id="banner"></div>
     <div id="hint"></div>
-    <div id="surf" hidden><button data-s="table" class="on">الحلبة على ترابيزة</button><button data-s="floor">الحلبة على الأرض</button></div>
+    <div id="surf" hidden><button data-s="table" class="on">على ترابيزة</button><button data-s="floor">على الأرض</button></div>
     <div id="stick"><div id="knob"></div></div>
     <div id="acts">
-      <button id="bSpecial" class="act">SPECIAL<small>خاصة</small></button>
-      <button id="bGrab" class="act">GRAB<small>مسكة</small></button>
-      <button id="bDodge" class="act">DODGE<small>تفادي</small></button>
-      <button id="bBlock" class="act">BLOCK<small>صد</small></button>
-      <button id="bKick" class="act">KICK<small>ركلة</small></button>
-      <button id="bPunch" class="act">PUNCH<small>لكمة</small></button>
+      <button id="bSpecial" class="act" aria-label="حركة خاصة" title="حركة خاصة"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 4 10 27h12l-3 17 19-25H26z" fill="currentColor" stroke-width="2"/></svg></button>
+      <button id="bGrab" class="act" aria-label="مسكة" title="مسكة"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 26V12a3 3 0 0 1 6 0v11M21 22V9a3 3 0 0 1 6 0v13M27 22V11a3 3 0 0 1 6 0v13M33 23v-6a3 3 0 0 1 6 0v10c0 9-6 16-15 16-6 0-9-3-12-8l-5-8a3 3 0 0 1 5-3l2 3"/></svg></button>
+      <button id="bJump" class="act" aria-label="نط" title="نط"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22 24 10l12 12M12 34 24 22l12 12"/><path d="M8 43h32" stroke-width="2.6" opacity=".6"/></svg></button>
+      <button id="bDodge" class="act" aria-label="تفادي" title="تفادي"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 30c4-12 18-18 30-12"/><path d="m31 11 8 7-9 5"/><path d="M8 38h10M6 44h8" stroke-width="2.6" opacity=".6"/></svg></button>
+      <button id="bBlock" class="act" aria-label="صد" title="صد"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 5 8 11v11c0 10 7 18 16 21 9-3 16-11 16-21V11z"/><path d="M24 12v24" stroke-width="2.4" opacity=".6"/></svg></button>
+      <button id="bKick" class="act" aria-label="ركلة" title="ركلة"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6v13l-4 9 14 4 14 4c3 1 5-1 5-4 0-2-2-4-4-4l-11-3-2-19"/><path d="M8 36h7M5 42h8" stroke-width="2.6" opacity=".6"/></svg></button>
+      <button id="bPunch" class="act" aria-label="لكمة" title="لكمة"><svg viewBox="0 0 48 48" width="56%" height="56%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18a4 4 0 0 1 8 0v-2a4 4 0 0 1 8 0v1a4 4 0 0 1 8 0v4a4 4 0 0 1 4 4v6c0 7-6 12-13 12h-3c-7 0-12-5-12-12z"/><path d="M12 24h10a4 4 0 0 1 0 8h-5"/></svg></button>
     </div>
   </div>
 
@@ -358,13 +361,14 @@ const rim = new THREE.DirectionalLight(0x3aa8ff, 1.1); rim.position.set(-3, 3, -
 let worldScale = 1;
 function setScale(s) {
   worldScale = s; world.scale.setScalar(s);
-  const c = sun.shadow.camera; c.left = -3.6 * s; c.right = 3.6 * s; c.top = 3.6 * s; c.bottom = -3.6 * s;
+  const c = sun.shadow.camera; c.left = -6.5 * s; c.right = 6.5 * s; c.top = 6.5 * s; c.bottom = -6.5 * s;
   c.near = 0.1 * s; c.far = 20 * s; c.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02 * s;
 }
 setScale(1);
 
 /* ================= arena ================= */
-const R = 2.8, FLOOR = 0.12;
+const R = 2.8, FLOOR = 0.12, FREE_R = 6;
+let floorY = FLOOR, freeRoam = false;
 const arena = new THREE.Group(); world.add(arena);
 const decor = new THREE.Group(); arena.add(decor);
 const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: lin(c), roughness: 0.7 }, o || {}));
@@ -397,7 +401,7 @@ for (let i = 0; i < 8; i++) {
 }
 const ground = add(world, new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: lin(0x070b12), roughness: 0.9, metalness: 0.1 }), 0, -0.001, 0, false);
 ground.rotation.x = -Math.PI / 2;
-const catcher = add(world, new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.42 }), 0, 0.002, 0, false);
+const catcher = add(world, new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: 0.5 }), 0, 0.002, 0, false);
 catcher.rotation.x = -Math.PI / 2; catcher.visible = false;
 
 /* showroom stage: menu, create and select screens */
@@ -478,7 +482,7 @@ function puff(x, z, n) {
   let k = 0;
   for (const d of dust) {
     if (k >= n) break; if (d.userData.life > 0) continue;
-    d.position.set(x + (Math.random() - 0.5) * 0.3, FLOOR + 0.08, z + (Math.random() - 0.5) * 0.3);
+    d.position.set(x + (Math.random() - 0.5) * 0.3, floorY + 0.08, z + (Math.random() - 0.5) * 0.3);
     d.userData.v.set((Math.random() - 0.5) * 1.2, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 1.2); d.userData.life = 0.6; d.visible = true; k++;
   }
 }
@@ -696,6 +700,7 @@ MOVES.sKick = Object.assign({}, MOVES.roundhouse, { special: true, dash: 6, dmg:
 MOVES.sGrab = Object.assign({}, MOVES.grab, { special: true, dash: 6, range: 1.3 });
 MOVES.sThrow = Object.assign({}, MOVES.throwKick, { special: true, dmg: 24, pow: 1.7, hs: 0.24, kb: 8, tag: 'الرمية القاضية!' });
 MOVES.sSpin.tag = 'ضربة خاصة!';
+MOVES.airKick = Object.assign({}, MOVES.roundhouse, { from: 0.14, ts: 1.9, dash: 4.5, dmg: 11, kb: 4.4, stun: 0.6, react: 'launch', snd: 'launch', pow: 1.05, lunge: 0, air: true, tag: 'ركلة طايرة!' });
 for (const k in MOVES) MOVES[k].kind = /throw|Throw|grab|Grab/.test(k) ? 'grab' : /Kick/.test(MOVES[k].clip) ? 'kick' : 'punch';
 const PUNCH_CHAIN = ['jab', 'cross', 'hook', 'uppercut'];
 const DIFF = {
@@ -714,6 +719,8 @@ function inChainWindow(f) { return f.state === 'attack' && f.hitDone && !f.move.
 function tryInput(f) {
   if (!f.buf || game.state !== 'fight') return;
   const k = f.buf;
+  if (k === 'jump') { if (canAct(f)) { f.buf = null; startJump(f); } return; }
+  if (f.state === 'jump' && (k === 'kick' || k === 'punch')) { if (f.moveT > 0.06 && f.moveT < JUMP_T - 0.12) { f.buf = null; f.airH = jumpH(f.moveT); startMove(f, 'airKick'); } return; }
   if (k === 'dodge') { if (canAct(f) && f.dodgeCd <= 0) { f.buf = null; startDodge(f); } return; }
   if (k === 'special') { if (canAct(f) && f.meter >= 100) { f.buf = null; startMove(f, f.mod.special); } else if (f.meter < 100) f.buf = null; return; }
   if (k === 'grab') { if (canAct(f)) { f.buf = null; startMove(f, 'grab'); } return; }
@@ -742,6 +749,12 @@ function startMove(f, name) {
   if (M.sw) sfx(M.sw);
   if (other(f).side === 1 || game.demo) aiSees(other(f), f, M);
 }
+const JUMP_T = 0.64, JUMP_H = 0.95;
+const jumpH = t => { const u = Math.min(1, Math.max(0, t / JUMP_T)); return JUMP_H * 4 * u * (1 - u); };
+function startJump(f) {
+  const m = f.lastMv || { x: 0, z: 0 }; f.jx = m.x; f.jz = m.z;
+  f.state = 'jump'; f.moveT = 0; f.pchain = f.kchain = 0; f.chainOpen = 0; sfx('dodge'); puff(f.x, f.z, 3);
+}
 function startDodge(f) {
   const o = other(f); let dx = f.inX || 0, dz = f.inZ || 0;
   if (Math.hypot(dx, dz) < 0.2) { const ang = Math.atan2(f.x - o.x, f.z - o.z) + (Math.random() < 0.5 ? 1 : -1) * 1.1; dx = Math.sin(ang); dz = Math.cos(ang); }
@@ -760,7 +773,8 @@ function resolve(att) {
   if (d > M.range * att.mod.reach || (facing < 0.4 && !M.unblock) || def.ko || def.down) return false;
   if (def.iframes > 0) { tag(def, 'فاته!', '#e8e2d6'); return false; }
   const nx = dx / d, nz = dz / d;
-  const p = boneLocal(att, M.bone, v1); p.set(def.x - nx * 0.3, Math.min(FLOOR + 1.6, Math.max(FLOOR + 0.9, p.y)), def.z - nz * 0.3);
+  const p = boneLocal(att, M.bone, v1); p.set(def.x - nx * 0.3, Math.min(floorY + 1.6, Math.max(floorY + 0.9, p.y)), def.z - nz * 0.3);
+  if (M.grab && (def.state === 'jump' || (def.move && def.move.air))) { tag(def, 'فاته!', '#e8e2d6'); return false; }
   if (M.grab) {
     if (def.state === 'attack' && def.move && !def.hitDone) return false; // can't grab someone mid-strike
     def.grabbed = att; def.state = 'hit'; def.react = 'HitRecieve_2'; def.reactType = 'body'; def.reactT = 0; def.stun = 9; def.move = null;
@@ -797,7 +811,7 @@ function resolve(att) {
   def.hp = Math.max(game.training ? 5 : 0, def.hp - dmg); lastHitAt = performance.now();
   def.kx += nx * M.kb; def.kz += nz * M.kb;
   def.grabbed = null;
-  if (M.react === 'launch' || def.hp <= 0) knockdown(def, M.pow, nx, nz, def.hp <= 0);
+  if (M.react === 'launch' || def.hp <= 0 || def.state === 'jump' || (def.move && def.move.air)) knockdown(def, M.pow, nx, nz, def.hp <= 0);
   else setReact(def, M.react, M.stun, nx, nz);
   def.flash = 1;
   att.meter = Math.min(100, att.meter + (M.special ? 0 : (8 + M.pow * 4) * att.mod.meter)); def.meter = Math.min(100, def.meter + 5 * def.mod.meter);
@@ -840,7 +854,7 @@ function flashScreen() { if (game.demo) return; const el = $('flash'); el.classL
 const vS = new THREE.Vector3();
 function tag(f, text, color) {
   if (!f.v || game.demo) return;
-  vS.set(f.x, FLOOR + 2.0, f.z); arena.localToWorld(vS); vS.project(camera);
+  vS.set(f.x, floorY + 2.0, f.z); arena.localToWorld(vS); vS.project(camera);
   if (vS.z > 1) return;
   const el = document.createElement('div'); el.className = 'tag'; el.textContent = text; el.style.color = color;
   el.style.left = Math.min(90, Math.max(10, (vS.x * 0.5 + 0.5) * 100)).toFixed(1) + '%'; el.style.top = Math.min(80, Math.max(12, (-vS.y * 0.5 + 0.5) * 100)).toFixed(1) + '%';
@@ -866,7 +880,7 @@ function aiSees(f, p, M) {
   ai.seenAtk++;
   const d = Math.hypot(p.x - f.x, p.z - f.z); if (d > (M.range || 1.2) + 0.7) return;
   const r = Math.random(), adapt = Math.min(0.2, ai.seenAtk * 0.01);
-  if (M.grab) { if (r < P.dodge * 2) setTimeout(() => { if (canAct(f) && game.state === 'fight') { f.inX = f.inZ = 0; press(f, 'dodge'); } }, P.react * 400); return; }
+  if (M.grab) { if (r < P.dodge * 2) setTimeout(() => { if (canAct(f) && game.state === 'fight') { f.inX = f.inZ = 0; press(f, r < P.dodge ? 'jump' : 'dodge'); } }, P.react * 400); return; }
   if (r < P.dodge && f.dodgeCd <= 0) setTimeout(() => { if (canAct(f) && game.state === 'fight') { f.inX = f.inZ = 0; press(f, 'dodge'); } }, P.react * 450);
   else if (r < P.dodge + P.block + adapt) { ai.blockWait = P.react * 0.6 + 0.01; ai.blockDur = 0.4 + Math.random() * 0.35; ai.perfect = Math.random() < P.perfect + adapt * 0.5; }
 }
@@ -878,6 +892,7 @@ function aiThink(f, dt, demo) {
   const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
   f.blockIn = ai.blockT > 0;
   if (f.ko || p.ko || f.down) { f.blockIn = false; return { x: 0, z: 0 }; }
+  if (ai.jumpKick) { if (f.state === 'jump') { if (f.moveT > 0.16) { press(f, 'kick'); ai.jumpKick = false; } } else if (ai.think < P.gap) ai.jumpKick = false; }
   // continue a planned string inside the chain window
   if (f.state === 'attack' && ai.plan.length && f.hitDone) { press(f, ai.plan.shift()); }
   if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.5 ? -1 : 1; ai.strafeT = 1.0 + Math.random() * 1.5; }
@@ -902,7 +917,8 @@ function aiThink(f, dt, demo) {
       ai.plan = str.p.slice(1); press(f, str.p[0]);
       ai.think = P.gap * (0.6 + Math.random() * 0.8);
       if (Math.random() < 0.35) ai.back = 0.35 + Math.random() * 0.2;
-    } else if (d < 2.3 && ai.mood === 'press' && Math.random() < 0.5) { ai.dash = 0.28; ai.think = 0.12; }
+    } else if (d > 1.4 && d < 2.1 && Math.random() < P.grab * 1.4) { press(f, 'jump'); ai.jumpKick = true; ai.think = P.gap + 0.3; }
+    else if (d < 2.3 && ai.mood === 'press' && Math.random() < 0.5) { ai.dash = 0.28; ai.think = 0.12; }
     else if (d < 1.55 && Math.random() < 0.3) { press(f, 'kick'); ai.plan = Math.random() < 0.4 ? ['kick'] : []; ai.think = P.gap; }
     else ai.think = 0.08;
   }
@@ -925,6 +941,7 @@ function stepFighter(f, mv, dt) {
     else if (!want && f.state === 'block') f.state = 'idle';
   }
   if (!f.blockIn && f.state !== 'block') f.blockSince = Math.max(f.blockSince, 0.5);
+  f.lastMv = mv;
   tryInput(f);
   let sp = 0, tx = 0, tz = 0;
   const dO = Math.hypot(o.x - f.x, o.z - f.z) || 1;
@@ -947,6 +964,10 @@ function stepFighter(f, mv, dt) {
     f.moveT += dt; const k = Math.max(0, 1 - f.moveT / 0.5);
     tx = f.dodgeDir.x; tz = f.dodgeDir.z; sp = 4.4 * k + 0.5;
     if (f.moveT >= 0.52) f.state = 'idle';
+  }
+  if (f.state === 'jump') {
+    f.moveT += dt; tx = f.jx; tz = f.jz; sp = SPEED * 1.1 * f.mod.move;
+    if (f.moveT >= JUMP_T) { f.state = 'idle'; f.chainOpen = 0.2; puff(f.x, f.z, 4); }
   }
   if (f.state === 'hit') {
     f.reactT += dt;
@@ -971,7 +992,8 @@ function stepFighter(f, mv, dt) {
   } else if (f.state === 'dodge') {
     let da = Math.atan2(f.dodgeDir.x, f.dodgeDir.z) - f.face; da = Math.atan2(Math.sin(da), Math.cos(da)); f.face += da * Math.min(1, dt * 20);
   }
-  const r = Math.hypot(f.x, f.z), lim = R - 0.45; if (r > lim) { f.x *= lim / r; f.z *= lim / r; f.kx *= 0.3; f.kz *= 0.3; }
+  if (freeRoam) { const mx = (f.x + o.x) / 2, mz = (f.z + o.z) / 2, mr = Math.hypot(mx, mz); if (mr > 1.3) { const k = Math.min(1, dt * 1.6) * (mr - 1.3) / mr; f.x -= mx * k; f.z -= mz * k; } }
+  const r = Math.hypot(f.x, f.z), lim = freeRoam ? FREE_R : R - 0.45; if (r > lim) { f.x *= lim / r; f.z *= lim / r; f.kx *= 0.3; f.kz *= 0.3; }
   const spd = Math.hypot(f.vx, f.vz), fw = (f.vx * Math.sin(f.face) + f.vz * Math.cos(f.face)), rt = (-f.vx * Math.cos(f.face) + f.vz * Math.sin(f.face));
   const s = Math.min(1, spd / SPEED) * (f.state === 'idle' || f.state === 'block' ? 1 : 0), tot = Math.abs(fw) + Math.abs(rt) || 1, L = f.loc, kk = Math.min(1, dt * 12);
   L.s += (s - L.s) * kk; L.f += (s * Math.max(0, fw) / tot - L.f) * kk; L.b += (s * Math.max(0, -fw) / tot - L.b) * kk;
@@ -995,7 +1017,7 @@ const pulse = (t, rise, decay) => t < rise ? t / rise : Math.exp(-(t - rise) * d
 function animF(f, dt, simDt) {
   const V = f.v; if (!V) return;
   f.anim += simDt;
-  V.root.position.set(f.x, FLOOR, f.z); V.root.rotation.y = f.face;
+  V.root.position.set(f.x, floorY, f.z); V.root.rotation.y = f.face;
   const A = V.acts, w = {};
   for (const k in A) w[k] = 0;
   let one = null, oneT = 0, oneW = 0, spin = 0, hop = 0, M = null, clipT = 0;
@@ -1003,8 +1025,11 @@ function animF(f, dt, simDt) {
     M = f.move; clipT = clipTime(f); one = M.clip; oneT = clipT; oneW = Math.min(1, f.moveT / 0.035);
     const left = M.end - clipT; if (left < 0.1 && !f.queue.length) oneW *= Math.max(0, left / 0.1);
     if (M.spin) spin = keyAt(M.spin, clipT); if (M.hop) hop = keyAt(M.hop, clipT);
+    if (M.air) { const u = Math.min(1, (clipT - M.from) / (M.end - M.from)); hop = (f.airH || 0.5) * (1 - u * u); }
   } else if (f.state === 'hit' && f.react) {
     one = f.react; oneT = Math.min(0.5, 0.08 + f.reactT * 1.4); oneW = Math.min(1, 0.5 + f.reactT / 0.03); if (f.stun < 0.08 && !f.grabbed) oneW *= f.stun / 0.08;
+  } else if (f.state === 'jump') {
+    hop = jumpH(f.moveT);
   } else if (f.state === 'dodge') {
     one = 'Roll'; oneT = 0.15 + f.moveT * 2.2; oneW = Math.min(1, f.moveT / 0.05); if (f.moveT > 0.42) oneW *= Math.max(0, (0.52 - f.moveT) / 0.1);
   } else if (f.state === 'down' && f.down) {
@@ -1030,6 +1055,13 @@ function animF(f, dt, simDt) {
     const bone = V.bones[b]; if (!bone) continue;
     if (guardW > 0.01) bone.quaternion.slerp(V.guardQ[b], guardW);
     if (blockW > 0.01) bone.quaternion.slerp(V.blockQ[b], blockW);
+  }
+  // jump tuck: knees up, then legs open for the landing
+  if (f.state === 'jump') {
+    const u = Math.min(1, f.moveT / JUMP_T), tk = Math.sin(Math.PI * Math.min(1, u * 1.15));
+    rotBone(V, 'UpperLegL', 'x', -1.05 * tk); rotBone(V, 'LowerLegL', 'x', 1.7 * tk);
+    rotBone(V, 'UpperLegR', 'x', -0.7 * tk); rotBone(V, 'LowerLegR', 'x', 1.4 * tk);
+    rotBone(V, 'Torso', 'x', 0.18 * tk);
   }
   // whole-body spin and hops
   V.model.rotation.y = spin;
@@ -1147,11 +1179,12 @@ hold($('bKick'), () => press(you, 'kick'));
 hold($('bDodge'), () => press(you, 'dodge'));
 hold($('bSpecial'), () => press(you, 'special'));
 hold($('bGrab'), () => press(you, 'grab'));
+hold($('bJump'), () => press(you, 'jump'));
 hold($('bBlock'), () => { you.blockIn = true; }, () => { you.blockIn = false; });
 const keys = {};
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (keys[k]) return; keys[k] = true; audio();
-  if (k === 'j') press(you, 'punch'); if (k === 'k') press(you, 'kick'); if (k === 'i') press(you, 'dodge'); if (k === 'u') press(you, 'special'); if (k === 'o') press(you, 'grab');
+  if (k === 'j') press(you, 'punch'); if (k === 'k') press(you, 'kick'); if (k === 'i') press(you, 'dodge'); if (k === 'u') press(you, 'special'); if (k === 'o') press(you, 'grab'); if (k === 'h') press(you, 'jump');
   if (k === 'l' || k === ' ') you.blockIn = true;
   if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
 });
@@ -1218,11 +1251,11 @@ function place() {
   if (!retOK || game.state !== 'placing') return;
   audio(); sfx('ui');
   viewCam().getWorldPosition(v2);
-  if (mode === 'ar') setScale(v2.y - retPos.y > 0.85 ? 0.22 : 0.11);
+  if (mode === 'ar') setScale(v2.y - retPos.y > 0.85 ? 0.3 : 0.12);
   world.position.copy(retPos); worldBase.copy(retPos);
   world.rotation.set(0, Math.atan2(v2.x - retPos.x, v2.z - retPos.z), 0);
   reticle.visible = false; $('surf').hidden = true;
-  setHint(mode === 'ar' ? 'امشي حوالين الحلبة عشان تشوف القتال من كل ناحية.' : gotOri ? 'لف التليفون عشان تبص على الحلبة، واسحب بصباعك على الشاشة عشان تلفها.' : 'اسحب بصباعك على الشاشة عشان تلف الحلبة.', 4);
+  setHint(mode === 'ar' ? 'المقاتلين ثابتين مكانهم. امشي حواليهم تشوفهم من ضهرهم ومن الجنب، وصباعين على الشاشة يكبّروهم أو يصغّروهم.' : 'التليفون ده مش بيدعم الواقع المعزز الكامل، فالمشي حوالين المقاتلين مش هيغيّر الزاوية. اسحب بصباعك عشان تلفهم، وصباعين عشان تكبّرهم.', mode === 'ar' ? 6 : 8);
   wipe(); setTimeout(newMatch, 300);
 }
 const worldBase = new THREE.Vector3();
@@ -1241,13 +1274,19 @@ canvas.addEventListener('pointermove', e => {
     else if (mode === 'cam' && game.state !== 'placing') world.rotation.y += dx * 0.01;
   } else if (pts.size === 2) {
     const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch0 > 0) { const k = d / pinch0; if (mode === 'plain') orbit.dist = Math.min(12, Math.max(3, orbit.dist / k)); else if (mode === 'cam') setScale(Math.min(0.35, Math.max(0.05, worldScale * k))); }
+    if (pinch0 > 0) { const k = d / pinch0; if (mode === 'plain') orbit.dist = Math.min(12, Math.max(3, orbit.dist / k)); else if (mode === 'cam') setScale(Math.min(0.6, Math.max(0.05, worldScale * k))); }
     pinch0 = d;
   }
 });
 const ptrEnd = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size === 0 && moved < 10 && mode === 'cam' && game.state === 'placing') place(); };
 canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
 canvas.addEventListener('wheel', e => { if (mode === 'plain') { e.preventDefault(); orbit.dist = Math.min(12, Math.max(3, orbit.dist * (1 + e.deltaY * 0.001))); } }, { passive: false });
+{ // two-finger resize while in WebXR (touches land on the overlay, not the canvas)
+  let d0 = 0; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  ui.addEventListener('touchstart', e => { if (mode === 'ar' && e.touches.length === 2) d0 = dist(e.touches); }, { passive: true });
+  ui.addEventListener('touchmove', e => { if (mode === 'ar' && e.touches.length === 2 && d0 > 0) { const d = dist(e.touches); setScale(Math.min(0.6, Math.max(0.05, worldScale * d / d0))); d0 = d; } }, { passive: true });
+  ui.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+}
 ui.addEventListener('beforexrselect', e => { if (e.target.closest && e.target.closest('button,#stick,.card')) e.preventDefault(); });
 
 /* ================= portraits ================= */
@@ -1287,7 +1326,7 @@ function showScreen(id) {
 function enterShowroom() {
   mode = 'show'; document.body.classList.remove('live', 'camon');
   scene.background = BG; scene.fog = FOG; ground.visible = true; catcher.visible = false; reticle.visible = false;
-  decor.visible = false; stage.visible = true; world.visible = true; setScale(1); world.position.set(0, 0, 0); worldBase.set(0, 0, 0); world.rotation.set(0, 0, 0);
+  decor.visible = false; stage.visible = true; world.visible = true; freeRoam = false; floorY = FLOOR; setScale(1); world.position.set(0, 0, 0); worldBase.set(0, 0, 0); world.rotation.set(0, 0, 0);
   camera.fov = 36; camera.updateProjectionMatrix();
   $('hud').hidden = true; $('over').hidden = true; $('banner').textContent = ''; setHint('');
   game.state = 'menu'; game.demo = false; game.training = false;
@@ -1438,7 +1477,7 @@ $('sFight').addEventListener('click', async () => {
     foe.ai.dummy = selMode === 'training';
   } finally { $('sFight').disabled = false; }
   SCREENS.forEach(s => $(s).hidden = true);
-  decor.visible = true; stage.visible = false; you.v.root.visible = true; foe.v.root.visible = true;
+  stage.visible = false; you.v.root.visible = true; foe.v.root.visible = true;
   if (selMode === 'training') { game.training = true; begin('plain'); }
   else { game.training = false; if (arOK) startAR(); else startCam(); }
 });
@@ -1457,10 +1496,10 @@ function showGame(m) {
   const live = m === 'cam' || m === 'ar';
   document.body.classList.toggle('live', live); document.body.classList.toggle('camon', m === 'cam');
   scene.background = live ? null : BG; scene.fog = live ? null : FOG; ground.visible = !live; catcher.visible = live;
-  decor.visible = true; stage.visible = false;
-  $('btnPlace').hidden = !live;
+  decor.visible = !live; stage.visible = false; freeRoam = live; floorY = live ? 0.004 : FLOOR;
+  $('btnPlace').hidden = !live; $('arTag').hidden = !live; $('arTag').textContent = m === 'ar' ? 'AR' : 'كاميرا بس';
   $('moves').hidden = !game.training;
-  if (game.training) { const mv = $('moves'); mv.textContent = ''; [['لكمة ×٤', 'جاب، كروس، خطّاف، ضربة لفوق'], ['لكمتين + ركلة', 'ركلة دوّارة'], ['ركلة', 'ركلة لفّة'], ['مسكة', 'بتكسر الصد'], ['صد قبل الضربة', 'صد مثالي'], ['خاصة', 'لما العداد يتملي']].forEach(([a, b]) => { const l = document.createElement('div'); const k = document.createElement('b'); k.textContent = a + ': '; l.append(k, document.createTextNode(b)); mv.appendChild(l); }); }
+  if (game.training) { const mv = $('moves'); mv.textContent = ''; [['لكمة ×٤', 'جاب، كروس، خطّاف، ضربة لفوق'], ['لكمتين + ركلة', 'ركلة دوّارة'], ['ركلة', 'ركلة لفّة'], ['مسكة', 'بتكسر الصد'], ['صد قبل الضربة', 'صد مثالي'], ['نط + ركلة', 'ركلة طايرة، والنط بيفوّت المسكة'], ['خاصة', 'لما العداد يتملي']].forEach(([a, b]) => { const l = document.createElement('div'); const k = document.createElement('b'); k.textContent = a + ': '; l.append(k, document.createTextNode(b)); mv.appendChild(l); }); }
   camera.fov = m === 'cam' ? 46 : 42; camera.updateProjectionMatrix();
 }
 function begin(m) {
@@ -1471,8 +1510,8 @@ function begin(m) {
 function toPlacing() {
   game.state = 'placing'; world.visible = false; $('banner').textContent = ''; $('over').hidden = true; resetPositions();
   $('surf').hidden = mode !== 'cam';
-  setHint(mode === 'ar' ? 'حرّك التليفون ببطء فوق سطح مستوي (ترابيزة أو أرض) لحد ما تظهر الدايرة، والمس الشاشة عشان تحط الحلبة.'
-    : 'اختار الحلبة على ترابيزة ولا على الأرض، ووجّه التليفون ناحيتها لحد ما تظهر الدايرة، والمس الشاشة.');
+  setHint(mode === 'ar' ? 'حرّك التليفون ببطء فوق الأرض أو الترابيزة لحد ما تظهر الدايرة، والمس الشاشة عشان تحط المقاتلين.'
+    : 'اختار ترابيزة ولا أرض، ووجّه التليفون ناحية المكان لحد ما تظهر الدايرة، والمس الشاشة عشان تحط المقاتلين.');
 }
 function stopCam() { removeEventListener('deviceorientation', onOri); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.srcObject = null; gotOri = false; ori = null; }
 
