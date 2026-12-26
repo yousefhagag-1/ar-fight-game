@@ -138,6 +138,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 #timer{font-family:Orbitron;font-weight:900;font-size:28px;line-height:1;min-width:62px;text-align:center;background:#000c;padding:8px 8px 6px;border:1px solid var(--line);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 #timer.warn{color:var(--red);animation:low .4s infinite alternate}
 #tools{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 64px);left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;direction:ltr}
+#tools #btnFront{background:var(--blue);color:#fff;border-color:var(--cyan);font-weight:700}
 #tools button{background:#000a;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:12px;min-height:36px}
 #surf{position:absolute;bottom:22px;left:0;right:0;display:flex;gap:8px;justify-content:center}
 #surf button{background:#000c;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:46px;font-weight:700}
@@ -228,7 +229,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
 
   <!-- MAIN MENU -->
   <div id="menu" class="scr" hidden>
-    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div><div class="ver">v0.6</div></div>
+    <div class="brand"><div class="logo"><span>REAL</span> <span><b>FIGHTERS</b></span></div><div class="tagline">YOUR FACE. YOUR FIGHTER. YOUR BATTLE.</div><div class="bar1"></div><div class="ver">v0.7</div></div>
     <div id="pcard" class="panel">
       <img id="pAva" alt="">
       <div class="nm" id="pName">PLAYER</div>
@@ -294,7 +295,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
       <div id="timer">60</div>
       <div class="pl foe"><img id="pfF" alt=""><div class="nm"><div class="pips" id="pipsF"><i></i><i></i></div><span id="nmF">CPU</span></div><div class="hp" id="hpF"><s></s><b></b></div><div class="mt" id="mtF"><b></b></div></div>
     </div>
-    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكانهم</button><button id="btnOrbit" hidden></button><button id="arTag" hidden></button></div>
+    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكانهم</button><button id="btnOrbit" hidden></button><button id="btnFront" hidden>حطهم قدامي</button><button id="arTag" hidden></button></div>
     <div id="moves" class="panel" hidden></div>
     <div id="vign"></div>
     <div class="combo" id="comboY"></div>
@@ -1251,11 +1252,27 @@ function camUpdate() {
   }
 }
 let xrSession = null, hitSource = null;
+let scanT = 0, scanHint = 0;
 function arHit(frame) {
   if (game.state !== 'placing' || !hitSource) return;
   const res = frame.getHitTestResults(hitSource);
-  if (res.length) { const pose = res[0].getPose(renderer.xr.getReferenceSpace()); if (pose) { reticle.matrix.fromArray(pose.transform.matrix); reticle.visible = true; retOK = true; retPos.setFromMatrixPosition(reticle.matrix); return; } }
+  if (res.length) {
+    const pose = res[0].getPose(renderer.xr.getReferenceSpace());
+    if (pose) {
+      reticle.matrix.fromArray(pose.transform.matrix); retPos.setFromMatrixPosition(reticle.matrix);
+      viewCam().getWorldPosition(v2); const k = Math.max(1.5, Math.min(4, v2.distanceTo(retPos) * 2)); reticle.matrix.scale(vS.set(k, 1, k));
+      reticle.visible = true; if (!retOK && scanHint !== 2) { scanHint = 2; setHint('لقيت السطح. المس الشاشة عشان تحط المقاتلين مكان الدايرة.'); }
+      retOK = true; return;
+    }
+  }
   reticle.visible = false; retOK = false;
+  scanT += 1 / 60;
+  if (scanT > 4 && scanHint < 1) { scanHint = 1; $('btnFront').hidden = false; setHint('لسه بدوّر على السطح: حرّك التليفون ببطء يمين وشمال وهو موجّه على الأرض، في نور كويس، والأرض اللي عليها رسمة أو سجادة أسهل من البلاط السادة. أو دوس "حطهم قدامي".'); }
+}
+function placeFront() { // no surface found: put them about 1.4 m ahead, at a guessed floor height; tracking still keeps them fixed in the room
+  if (game.state !== 'placing') return;
+  const c = viewCam(); c.getWorldPosition(v2); c.getWorldDirection(v1); v1.y = 0; if (v1.lengthSq() < 0.01) v1.set(0, 0, -1); v1.normalize();
+  retPos.copy(v2).addScaledVector(v1, 1.4); retPos.y = v2.y - 1.3; retOK = true; place();
 }
 function place() {
   if (!retOK || game.state !== 'placing') return;
@@ -1264,7 +1281,7 @@ function place() {
   if (mode === 'ar') setScale(v2.y - retPos.y > 0.85 ? 0.3 : 0.12);
   world.position.copy(retPos); worldBase.copy(retPos); orbitD = Math.max(0.6, Math.min(3.5, viewCam().position.distanceTo(retPos)));
   world.rotation.set(0, Math.atan2(v2.x - retPos.x, v2.z - retPos.z), 0);
-  reticle.visible = false; $('surf').hidden = true;
+  reticle.visible = false; $('surf').hidden = true; $('btnFront').hidden = true;
   setHint(mode === 'ar' ? 'المقاتلين ثابتين مكانهم. امشي حواليهم تشوفهم من ضهرهم ومن الجنب، وصباعين على الشاشة يكبّروهم أو يصغّروهم.' : camOrbit ? 'وضع اللف: امشي حوالين المكان وانت موجّه التليفون عليهم، هتشوفهم من كل ناحية، وبص لتحت تشوفهم من فوق.' : 'اسحب بصباعك عشان تلفهم، وصباعين عشان تكبّرهم.', mode === 'ar' ? 6 : 8);
   wipe(); setTimeout(newMatch, 300);
 }
@@ -1513,7 +1530,7 @@ function showGame(m) {
   document.body.classList.toggle('live', live); document.body.classList.toggle('camon', m === 'cam');
   scene.background = live ? null : BG; scene.fog = live ? null : FOG; ground.visible = !live; catcher.visible = live;
   decor.visible = !live; stage.visible = false; freeRoam = live; floorY = live ? 0.004 : FLOOR;
-  $('btnPlace').hidden = !live; $('arTag').hidden = !live; $('arTag').textContent = m === 'ar' ? 'AR' : 'كاميرا بس ⓘ'; $('btnOrbit').hidden = m !== 'cam'; orbitBtn();
+  $('btnPlace').hidden = !live; $('btnFront').hidden = true; $('arTag').hidden = !live; $('arTag').textContent = m === 'ar' ? 'AR' : 'كاميرا بس ⓘ'; $('btnOrbit').hidden = m !== 'cam'; orbitBtn();
   $('moves').hidden = !game.training;
   if (game.training) { const mv = $('moves'); mv.textContent = ''; [['لكمة ×٤', 'جاب، كروس، خطّاف، ضربة لفوق'], ['لكمتين + ركلة', 'ركلة دوّارة'], ['ركلة', 'ركلة لفّة'], ['مسكة', 'بتكسر الصد'], ['صد قبل الضربة', 'صد مثالي'], ['نط + ركلة', 'ركلة طايرة، والنط بيفوّت المسكة'], ['خاصة', 'لما العداد يتملي']].forEach(([a, b]) => { const l = document.createElement('div'); const k = document.createElement('b'); k.textContent = a + ': '; l.append(k, document.createTextNode(b)); mv.appendChild(l); }); }
   camera.fov = m === 'cam' ? 46 : 42; camera.updateProjectionMatrix();
@@ -1525,7 +1542,7 @@ function begin(m) {
 }
 function toPlacing() {
   game.state = 'placing'; world.visible = false; $('banner').textContent = ''; $('over').hidden = true; resetPositions();
-  $('surf').hidden = mode !== 'cam';
+  $('surf').hidden = mode !== 'cam'; scanT = 0; scanHint = 0; $('btnFront').hidden = true;
   setHint(mode === 'ar' ? 'حرّك التليفون ببطء فوق الأرض أو الترابيزة لحد ما تظهر الدايرة، والمس الشاشة عشان تحط المقاتلين.'
     : 'اختار ترابيزة ولا أرض، ووجّه التليفون ناحية المكان لحد ما تظهر الدايرة، والمس الشاشة عشان تحط المقاتلين.');
 }
@@ -1574,13 +1591,14 @@ async function startAR(req) {
   try {
     const s = await req; arWhy = ''; xrPending = s;
     xrSession = s; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s);
-    hitSource = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
+    const vs = await s.requestReferenceSpace('viewer');
+    try { hitSource = await s.requestHitTestSource({ space: vs, entityTypes: ['plane', 'point'] }); } catch (e) { hitSource = await s.requestHitTestSource({ space: vs }); }
     s.addEventListener('select', () => { if (game.state === 'placing') place(); });
     s.addEventListener('end', () => { hitSource = null; renderer.xr.enabled = false; renderer.setSize(innerWidth, innerHeight, false); if (xrSession === s) { xrSession = null; toMenu(); } });
     begin('ar');
   } catch (e) { if (xrPending) { try { xrPending.end(); } catch (_) {} } xrPending = null; xrSession = null; renderer.xr.enabled = false; arWhy = (e && e.name) || 'Error'; arMsg = (e && e.message) || ''; goLandscape(); startCam(); }
 }
-const VERSION = '0.6';
+const VERSION = '0.7';
 // GitHub Pages lets phones keep an old copy for a few minutes: ask for the latest version number and reload once if this copy is older
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !j.v || j.v === VERSION) return;
@@ -1591,6 +1609,7 @@ let arOK = false;
 (async () => { try { arOK = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { arOK = false; } })();
 document.querySelectorAll('#surf button').forEach(b => b.addEventListener('click', () => setSurf(b.dataset.s)));
 $('btnExit').addEventListener('click', toMenu);
+$('btnFront').addEventListener('click', () => { sfx('ui'); placeFront(); });
 $('btnOrbit').addEventListener('click', () => { camOrbit = !camOrbit; orbitBtn(); sfx('ui'); });
 $('arTag').addEventListener('click', () => {
   if (mode !== 'cam') return;
