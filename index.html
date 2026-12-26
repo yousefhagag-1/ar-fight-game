@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 .mb.lock .en::after{content:" 🔒";font-size:11px}
 #mmsg{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 78px);width:min(380px,40vw);font-size:13px;color:#ffe08a;text-align:start;background:#000b;padding:8px 12px;border-radius:10px}
 #mmsg:empty{display:none}
-#arTag{align-self:center;font:800 11px Orbitron,Cairo,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);background:#000a}
+#arTag{align-self:center;cursor:pointer;font:800 11px Orbitron,Cairo,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);background:#000a}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(320px,80vw)}
 #load i{display:block;height:4px;background:#ffffff1a;margin-top:8px;border-radius:2px;overflow:hidden}
 #load i b{display:block;height:100%;width:0;background:var(--blue);transition:width .2s;box-shadow:0 0 10px var(--blue)}
@@ -293,7 +293,7 @@ input[type=text]{width:100%;font:16px Orbitron,Cairo;padding:8px 10px;background
       <div id="timer">60</div>
       <div class="pl foe"><img id="pfF" alt=""><div class="nm"><div class="pips" id="pipsF"><i></i><i></i></div><span id="nmF">CPU</span></div><div class="hp" id="hpF"><s></s><b></b></div><div class="mt" id="mtF"><b></b></div></div>
     </div>
-    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكانهم</button><span id="arTag" hidden></span></div>
+    <div id="tools"><button id="btnExit">✕ خروج</button><button id="btnPlace" hidden>غيّر مكانهم</button><button id="btnOrbit" hidden></button><button id="arTag" hidden></button></div>
     <div id="moves" class="panel" hidden></div>
     <div id="vign"></div>
     <div class="combo" id="comboY"></div>
@@ -344,10 +344,11 @@ const lin = h => new THREE.Color(h).convertSRGBToLinear();
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
 catch (e) { $('loadTxt').textContent = 'المتصفح ده مش قادر يرسم الـ 3D (WebGL مقفول). افتح اللعبة في Chrome على التليفون، ولو لسه مش شغالة اتأكد إن تسريع الرسومات شغال.'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const DPR_MAX = Math.min(devicePixelRatio || 1, 2); let dprNow = Math.min(DPR_MAX, 1.75);
+renderer.setPixelRatio(dprNow);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const BG = lin(0x04060a), FOG = new THREE.Fog(BG, 8, 26);
 scene.background = BG; scene.fog = FOG;
@@ -895,16 +896,15 @@ function aiThink(f, dt, demo) {
   if (ai.jumpKick) { if (f.state === 'jump') { if (f.moveT > 0.16) { press(f, 'kick'); ai.jumpKick = false; } } else if (ai.think < P.gap) ai.jumpKick = false; }
   // continue a planned string inside the chain window
   if (f.state === 'attack' && ai.plan.length && f.hitDone) { press(f, ai.plan.shift()); }
-  if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.5 ? -1 : 1; ai.strafeT = 1.0 + Math.random() * 1.5; }
+  if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.5 ? -1 : 1; ai.strafeT = 1.4 + Math.random() * 1.8; }
   if (ai.moodT <= 0) { ai.mood = Math.random() < P.aggro ? 'press' : 'circle'; ai.moodT = 1 + Math.random() * 1.5; }
   // footwork: keep a fighting distance, circle, burst in and out
   let mx = 0, mz = 0, burst = 1;
   const want = ai.dummy ? 1.3 : ai.mood === 'press' ? 1.0 : 1.55;
   if (ai.back > 0) { mx = -nx; mz = -nz; burst = 1.15; }
   else if (ai.dash > 0) { mx = nx; mz = nz; burst = 1.35; }
-  else if (d > want + 0.25) { mx = nx; mz = nz; }
-  else if (d < want - 0.35) { mx = -nx * 0.8; mz = -nz * 0.8; }
-  const s = d < 2.2 ? 0.7 : 0.3; mx += -nz * ai.strafe * s; mz += nx * ai.strafe * s;
+  else { const rad = Math.max(-0.8, Math.min(1, (d - want) / 0.45)); mx = nx * rad; mz = nz * rad; }
+  ai.sw = (ai.sw || 0) + ((ai.strafe || 0) - (ai.sw || 0)) * Math.min(1, dt * 3); const s = d < 2.2 ? 0.6 : 0.3; mx += -nz * ai.sw * s; mz += nx * ai.sw * s;
   // a knocked-down opponent: wait at mid range
   if (p.down) { mx = d < 1.6 ? -nx : 0; mz = d < 1.6 ? -nz : 0; }
   else if (ai.think <= 0 && canAct(f) && !f.blockIn && !ai.dummy) {
@@ -996,6 +996,7 @@ function stepFighter(f, mv, dt) {
   const r = Math.hypot(f.x, f.z), lim = freeRoam ? FREE_R : R - 0.45; if (r > lim) { f.x *= lim / r; f.z *= lim / r; f.kx *= 0.3; f.kz *= 0.3; }
   const spd = Math.hypot(f.vx, f.vz), fw = (f.vx * Math.sin(f.face) + f.vz * Math.cos(f.face)), rt = (-f.vx * Math.cos(f.face) + f.vz * Math.sin(f.face));
   const s = Math.min(1, spd / SPEED) * (f.state === 'idle' || f.state === 'block' ? 1 : 0), tot = Math.abs(fw) + Math.abs(rt) || 1, L = f.loc, kk = Math.min(1, dt * 12);
+  f.spd = f.state === 'idle' || f.state === 'block' ? spd : 0;
   L.s += (s - L.s) * kk; L.f += (s * Math.max(0, fw) / tot - L.f) * kk; L.b += (s * Math.max(0, -fw) / tot - L.b) * kk;
   L.r += (s * Math.max(0, rt) / tot - L.r) * kk; L.l += (s * Math.max(0, -rt) / tot - L.l) * kk;
 }
@@ -1039,9 +1040,10 @@ function animF(f, dt, simDt) {
     else { const u = (D.t - D.air - D.lie) / D.up; oneT = 1.03 - u * 0.95; oneW = u > 0.85 ? (1 - u) / 0.15 : 1; }
   } else if (f.win) { one = 'Wave'; oneT = (f.anim * 1.2) % 1.6; oneW = 1; }
   const rest = 1 - oneW, L = f.loc;
-  w.Stance = rest * Math.max(0, 1 - L.s); w.Run = rest * L.f; w.Run_Back = rest * L.b; w.Run_Left = rest * L.l; w.Run_Right = rest * L.r;
-  const runT = f.anim * (0.9 + L.s * 0.5);
-  for (const k of ['Run', 'Run_Back', 'Run_Left', 'Run_Right']) if (A[k]) A[k].time = runT % A[k].getClip().duration;
+  const RW = 0.6; // a fighter's shuffle: part run, part stance, so steps stay short and the guard stays up
+  w.Stance = rest * Math.max(0, 1 - L.s * RW); w.Run = rest * L.f * RW; w.Run_Back = rest * L.b * RW; w.Run_Left = rest * L.l * RW; w.Run_Right = rest * L.r * RW;
+  f.lp = ((f.lp || 0) + (f.spd || 0) * simDt / 1.3 + (L.s > 0.05 ? 0 : 0)) % 1; // feet move with the ground, not with the clock
+  for (const k of ['Run', 'Run_Back', 'Run_Left', 'Run_Right']) if (A[k]) A[k].time = f.lp * A[k].getClip().duration;
   A.Stance.time = 0;
   if (one && A[one]) { w[one] += oneW; A[one].time = Math.max(0, Math.min(oneT, A[one].getClip().duration - 0.001)); }
   for (const k in A) A[k].setEffectiveWeight(w[k]);
@@ -1076,7 +1078,7 @@ function animF(f, dt, simDt) {
     else if (f.reactType === 'guard') { rotBone(V, 'Torso', 'x', -0.25 * k); }
   }
   // boxer bounce
-  const bounce = (f.state === 'idle' || f.state === 'block') && !f.win ? Math.abs(Math.sin(f.anim * 5.4)) * 0.035 * (1 - L.s * 0.6) : 0;
+  const bounce = (f.state === 'idle' || f.state === 'block') && !f.win ? Math.abs(Math.sin(f.anim * 5.4)) * 0.03 * (1 - L.s) : 0;
   V.model.position.y = bounce + hop;
   const e = f.flash;
   for (const m of V.mats) m.emissive.setRGB(e * 0.38, e * 0.06, e * 0.03);
@@ -1227,12 +1229,19 @@ let retOK = false; const retPos = new THREE.Vector3();
 const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), qFix = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 function onOri(e) { if (e.alpha == null && e.beta == null) return; ori = e; gotOri = true; }
 const screenAngle = () => ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
+let camOrbit = true, orbitD = 1.2;
+function orbitBtn() { $('btnOrbit').textContent = camOrbit ? 'وضع: لف حواليهم' : 'وضع: ثابتين'; }
 function camUpdate() {
   camera.position.set(0, SURF[surf].h, 0);
   if (gotOri && ori) {
     const d = Math.PI / 180; eul.set((ori.beta || 0) * d, (ori.alpha || 0) * d, -(ori.gamma || 0) * d, 'YXZ');
     camera.quaternion.setFromEuler(eul); camera.quaternion.multiply(qFix); camera.quaternion.multiply(q0.setFromAxisAngle(zee, -screenAngle()));
   } else camera.rotation.set(-0.62, 0, 0, 'YXZ');
+  if (camOrbit && game.state !== 'placing') { // no position tracking here: keep the fighters in front and move the eye around them as the phone turns
+    camera.getWorldDirection(v1); const fy = Math.min(v1.y, -0.15), hl = Math.sqrt(Math.max(0, 1 - fy * fy)), hx = v1.x, hz = v1.z, hn = Math.hypot(hx, hz) || 1;
+    v2.set(hx / hn * hl, fy, hz / hn * hl); if (v1.y < -0.97) v2.copy(v1);
+    camera.position.copy(worldBase).addScaledVector(v2, -orbitD); camera.position.y += 0.75 * worldScale * (1 + v2.y);
+  }
   camera.updateMatrixWorld();
   if (game.state === 'placing') {
     camera.getWorldDirection(v1); retOK = false;
@@ -1252,10 +1261,10 @@ function place() {
   audio(); sfx('ui');
   viewCam().getWorldPosition(v2);
   if (mode === 'ar') setScale(v2.y - retPos.y > 0.85 ? 0.3 : 0.12);
-  world.position.copy(retPos); worldBase.copy(retPos);
+  world.position.copy(retPos); worldBase.copy(retPos); orbitD = Math.max(0.6, Math.min(3.5, viewCam().position.distanceTo(retPos)));
   world.rotation.set(0, Math.atan2(v2.x - retPos.x, v2.z - retPos.z), 0);
   reticle.visible = false; $('surf').hidden = true;
-  setHint(mode === 'ar' ? 'المقاتلين ثابتين مكانهم. امشي حواليهم تشوفهم من ضهرهم ومن الجنب، وصباعين على الشاشة يكبّروهم أو يصغّروهم.' : 'التليفون ده مش بيدعم الواقع المعزز الكامل، فالمشي حوالين المقاتلين مش هيغيّر الزاوية. اسحب بصباعك عشان تلفهم، وصباعين عشان تكبّرهم.', mode === 'ar' ? 6 : 8);
+  setHint(mode === 'ar' ? 'المقاتلين ثابتين مكانهم. امشي حواليهم تشوفهم من ضهرهم ومن الجنب، وصباعين على الشاشة يكبّروهم أو يصغّروهم.' : camOrbit ? 'وضع اللف: امشي حوالين المكان وانت موجّه التليفون عليهم، هتشوفهم من كل ناحية، وبص لتحت تشوفهم من فوق.' : 'اسحب بصباعك عشان تلفهم، وصباعين عشان تكبّرهم.', mode === 'ar' ? 6 : 8);
   wipe(); setTimeout(newMatch, 300);
 }
 const worldBase = new THREE.Vector3();
@@ -1466,7 +1475,13 @@ function stepShowcase(dt) {
   else if (showcase.length) { const n = showcase.shift(); you.state = 'attack'; you.move = MOVES[n]; you.moveName = n; you.moveT = 0; you.hitDone = true; sfx(MOVES[n].sw); }
 }
 $('sFight').addEventListener('click', async () => {
-  audio(); sfx('ui'); goLandscape();
+  audio(); sfx('ui');
+  let xrReq = null;
+  if (selMode !== 'training') {
+    if (navigator.xr && navigator.xr.requestSession) xrReq = navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: ui } });
+    else arWhy = 'noxr';
+  }
+  if (!xrReq) goLandscape();
   const d = defWithOutfit(findDef(sel.id), sel.outfit), fd = findDef(sel.foe);
   $('sFight').disabled = true;
   try {
@@ -1479,7 +1494,7 @@ $('sFight').addEventListener('click', async () => {
   SCREENS.forEach(s => $(s).hidden = true);
   stage.visible = false; you.v.root.visible = true; foe.v.root.visible = true;
   if (selMode === 'training') { game.training = true; begin('plain'); }
-  else { game.training = false; if (arOK) startAR(); else startCam(); }
+  else { game.training = false; if (xrReq) startAR(xrReq); else startCam(); }
 });
 
 /* ================= mode switching ================= */
@@ -1497,7 +1512,7 @@ function showGame(m) {
   document.body.classList.toggle('live', live); document.body.classList.toggle('camon', m === 'cam');
   scene.background = live ? null : BG; scene.fog = live ? null : FOG; ground.visible = !live; catcher.visible = live;
   decor.visible = !live; stage.visible = false; freeRoam = live; floorY = live ? 0.004 : FLOOR;
-  $('btnPlace').hidden = !live; $('arTag').hidden = !live; $('arTag').textContent = m === 'ar' ? 'AR' : 'كاميرا بس';
+  $('btnPlace').hidden = !live; $('arTag').hidden = !live; $('arTag').textContent = m === 'ar' ? 'AR' : 'كاميرا بس ⓘ'; $('btnOrbit').hidden = m !== 'cam'; orbitBtn();
   $('moves').hidden = !game.training;
   if (game.training) { const mv = $('moves'); mv.textContent = ''; [['لكمة ×٤', 'جاب، كروس، خطّاف، ضربة لفوق'], ['لكمتين + ركلة', 'ركلة دوّارة'], ['ركلة', 'ركلة لفّة'], ['مسكة', 'بتكسر الصد'], ['صد قبل الضربة', 'صد مثالي'], ['نط + ركلة', 'ركلة طايرة، والنط بيفوّت المسكة'], ['خاصة', 'لما العداد يتملي']].forEach(([a, b]) => { const l = document.createElement('div'); const k = document.createElement('b'); k.textContent = a + ': '; l.append(k, document.createTextNode(b)); mv.appendChild(l); }); }
   camera.fov = m === 'cam' ? 46 : 42; camera.updateProjectionMatrix();
@@ -1552,21 +1567,31 @@ async function startCam() {
   addEventListener('deviceorientation', onOri);
   begin('cam');
 }
-async function startAR() {
+let arWhy = '';
+async function startAR(req) {
   msg.textContent = '';
   try {
-    const s = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: ui } });
+    const s = await req; arWhy = '';
     xrSession = s; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s);
     hitSource = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
     s.addEventListener('select', () => { if (game.state === 'placing') place(); });
     s.addEventListener('end', () => { hitSource = null; renderer.xr.enabled = false; renderer.setSize(innerWidth, innerHeight, false); if (xrSession === s) { xrSession = null; toMenu(); } });
     begin('ar');
-  } catch (e) { xrSession = null; renderer.xr.enabled = false; startCam(); }
+  } catch (e) { xrSession = null; renderer.xr.enabled = false; arWhy = (e && e.name) || 'Error'; goLandscape(); startCam(); }
 }
 let arOK = false;
 (async () => { try { arOK = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { arOK = false; } })();
 document.querySelectorAll('#surf button').forEach(b => b.addEventListener('click', () => setSurf(b.dataset.s)));
 $('btnExit').addEventListener('click', toMenu);
+$('btnOrbit').addEventListener('click', () => { camOrbit = !camOrbit; orbitBtn(); sfx('ui'); });
+$('arTag').addEventListener('click', () => {
+  if (mode !== 'cam') return;
+  const why = arWhy === 'noxr' ? ['المتصفح ده مش بيدعم الواقع المعزز خالص.', 'ده بيحصل على الآيفون، أو لو اللعبة مفتوحة من جوه تطبيق تاني بدل Chrome.', 'على أندرويد: افتح الرابط في Chrome نفسه.']
+    : arWhy === 'NotSupportedError' ? ['Chrome شايف إن التليفون مش جاهز للواقع المعزز.', 'نزّل أو حدّث تطبيق "خدمات Google Play للواقع المعزز" (Google Play Services for AR) من Play Store، وحدّث Chrome، وبعدين اقفل Chrome خالص وافتحه تاني.', 'لو التطبيق مش ظاهر في Play Store، يبقى التليفون مش في قايمة جوجل للأجهزة اللي بتدعم الواقع المعزز.']
+    : arWhy === 'NotAllowedError' || arWhy === 'SecurityError' ? ['Chrome رفض يفتح الواقع المعزز.', 'اتأكد إن الكاميرا مسموحة للموقع: القفل جنب العنوان ← الأذونات ← الكاميرا ← سماح، وجرّب تاني.']
+    : ['الواقع المعزز ما اشتغلش (' + (arWhy || 'سبب مش معروف') + ').', 'حدّث Chrome و"خدمات Google Play للواقع المعزز" وجرّب تاني.'];
+  sheet('ليه كاميرا بس؟', why.concat(['لحد ما ده يتحل، وضع "لف حواليهم" بيقرّبلك الإحساس.']));
+});
 $('btnPlace').addEventListener('click', () => { if (mode === 'cam' || mode === 'ar') toPlacing(); });
 $('oAgain').addEventListener('click', () => { audio(); sfx('ui'); wipe(); setTimeout(newMatch, 300); });
 $('oMenu').addEventListener('click', toMenu);
@@ -1593,8 +1618,10 @@ setTimeout(async () => {
 /* ================= main loop ================= */
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 let last = 0, regenT = 0;
+const perf = { acc: 0, n: 0 };
 renderer.setAnimationLoop((t, frame) => {
-  const rdt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
+  const rdt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
+  if (rdt > 0) { perf.acc += rdt; perf.n++; if (perf.acc > 2) { const fps = perf.n / perf.acc; perf.acc = 0; perf.n = 0; if (fps < 42 && dprNow > 1) { dprNow = Math.max(1, dprNow - 0.25); renderer.setPixelRatio(dprNow); renderer.setSize(innerWidth, innerHeight, false); } else if (fps < 30 && renderer.shadowMap.enabled && dprNow <= 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } } }
   if (mode === 'ar' && frame) arHit(frame);
   if (mode === 'cam') camUpdate();
   if (mode === 'plain') orbitCam(rdt);
@@ -1625,7 +1652,7 @@ renderer.setAnimationLoop((t, frame) => {
     const pm = game.state === 'fight' ? playerMove() : { x: 0, z: 0 };
     const am = game.state === 'fight' ? aiThink(foe, simDt, false) : (foe.blockIn = false, { x: 0, z: 0 });
     if (game.state !== 'fight') you.blockIn = false;
-    if (simDt > 0) { stepFighter(you, pm, simDt); stepFighter(foe, am, simDt); separate(); }
+    if (simDt > 0) { const n = Math.min(4, Math.ceil(simDt / 0.0175)), h = simDt / n; for (let i = 0; i < n; i++) { stepFighter(you, pm, h); stepFighter(foe, am, h); separate(); } }
     for (const f of FIGHTERS) if (f.ko) f.koT += simDt;
     if (game.state === 'roundEnd') { game.endT -= rdt; if (game.endT <= 0) afterRound(); }
     updateBarsLazy();
